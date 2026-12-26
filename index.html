@@ -113,6 +113,10 @@
         <div class="stat"><small>Последний добавленный бой</small><strong id="last">—</strong></div>
       </section>
       <div class="columns">
+        <section class="panel">
+          <h2>История боёв</h2>
+          <div id="battleList" class="battle-list"><div class="empty">Загрузка архива…</div></div>
+        </section>
         <section class="panel" id="adminPanel" style="display:none">
           <h2>Добавить бой</h2>
           <button id="logoutBtn" class="logout" type="button" style="display:none">Выйти из аккаунта</button>
@@ -133,10 +137,6 @@
             <button type="submit">Сохранить бой</button>
             <button id="cancelEditBtn" type="button" style="display:none; background:#243b58; color:var(--text);">Отменить редактирование</button>
           </form>
-        </section>
-        <section class="panel">
-          <h2>История боёв</h2>
-          <div id="battleList" class="battle-list"><div class="empty">Загрузка архива…</div></div>
         </section>
       </div>
       <p class="hint" style="text-align: center; margin: 22px 0">
