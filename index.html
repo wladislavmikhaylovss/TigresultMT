@@ -220,6 +220,11 @@
       const SUPABASE_URL = 'https://fjuqjkvgbvdqugskqidl.supabase.co';
       const SUPABASE_KEY = 'sb_publishable_vqki-Ow-lTTqWG4ASVuWlg_4oKoGY7y';
       const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      // Отдельный анонимный клиент только для чтения публичного архива.
+      // Он не использует сохранённую сессию администратора, поэтому публичная SELECT-политика работает одинаково для всех.
+      const publicReadClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      });
       const ADMIN_UID = '13c0256b-fd20-4c5b-ad47-164c08eddb0e';
       let isAdmin = false;
       const hash = window.location.hash;
@@ -246,7 +251,7 @@
       }
 
       async function loadBattles() {
-        const { data, error } = await supabaseClient
+        const { data, error } = await publicReadClient
           .from('battles')
           .select('*')
           .order('created_at', { ascending: false });
