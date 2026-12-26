@@ -53,6 +53,17 @@
         box-shadow:0 0 16px rgba(255,208,55,.16);transition:transform .18s,filter .18s}
       button:hover{filter:brightness(1.12);transform:translateY(-1px)}
       .hint{font-size:12px;line-height:1.6;color:#849fbd;margin-top:9px}
+      .battle-filters{display:grid;grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) repeat(2,minmax(135px,1fr));gap:11px;padding:15px;margin:0 0 17px;border:1px solid rgba(25,186,255,.25);border-radius:11px;background:linear-gradient(120deg,rgba(8,28,52,.9),rgba(8,17,35,.9));box-shadow:inset 0 0 18px rgba(25,186,255,.035)}
+      .filter-field{min-width:0}
+      .filter-field label{margin:0 0 6px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#7fcfe9}
+      .filter-field input,.filter-field select{width:100%;min-height:42px;padding:10px 11px;border-radius:7px;border:1px solid #205477;background:#061020;color:var(--text);font:inherit;font-size:13px;outline:none}
+      .filter-field input:focus,.filter-field select:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(25,229,255,.1)}
+      .filter-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px}
+      .filter-count{font-size:12px;color:#91a9c5}
+      .filter-count strong{color:var(--yellow)}
+      .clear-filters{width:auto;margin:0;padding:8px 13px;background:#102b46;color:#bceeff;border:1px solid #168fc4;font-size:12px;box-shadow:none}
+      @media(max-width:760px){.battle-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media(max-width:480px){.battle-filters{grid-template-columns:1fr}.filter-bottom{align-items:stretch}.clear-filters{width:100%}}
       .battle-list{display:grid;gap:15px}
       .battle{padding:15px;display:grid;grid-template-columns:minmax(180px,34%) 1fr;grid-template-areas:"photo stats" "note note";
         gap:13px 20px;align-items:center;transition:border-color .2s,box-shadow .2s}
@@ -115,6 +126,38 @@
       <div class="columns">
         <section class="panel">
           <h2>История боёв</h2>
+          <div class="battle-filters">
+            <div class="filter-field">
+              <label for="battleSearch">Поиск по архиву</label>
+              <input id="battleSearch" type="search" placeholder="Название танка или заметка..." autocomplete="off" />
+            </div>
+            <div class="filter-field">
+              <label for="tankFilter">Танк</label>
+              <select id="tankFilter"><option value="">Все танки</option></select>
+            </div>
+            <div class="filter-field">
+              <label for="dateFromFilter">Дата от</label>
+              <input id="dateFromFilter" type="date" />
+            </div>
+            <div class="filter-field">
+              <label for="dateToFilter">Дата до</label>
+              <input id="dateToFilter" type="date" />
+            </div>
+            <div class="filter-field">
+              <label for="sortFilter">Сортировка</label>
+              <select id="sortFilter">
+                <option value="newest">Сначала новые</option>
+                <option value="oldest">Сначала старые</option>
+                <option value="damage">По урону</option>
+                <option value="assist">По ассисту</option>
+                <option value="kills">По фрагам</option>
+              </select>
+            </div>
+            <div class="filter-bottom" style="grid-column:1/-1">
+              <div id="filterCount" class="filter-count">Показано боёв: <strong>0</strong></div>
+              <button id="clearFilters" class="clear-filters" type="button">Сбросить фильтры</button>
+            </div>
+          </div>
           <div id="battleList" class="battle-list"><div class="empty">Загрузка архива…</div></div>
         </section>
         <section class="panel" id="adminPanel" style="display:none">
@@ -194,19 +237,59 @@
         render();
       }
 
+      function getFilteredBattles() {
+        const query = $('battleSearch').value.trim().toLocaleLowerCase('ru-RU');
+        const tank = $('tankFilter').value;
+        const from = $('dateFromFilter').value;
+        const to = $('dateToFilter').value;
+        const sort = $('sortFilter').value;
+        const filtered = battles.filter((b) => {
+          const searchable = [b.tank || '', b.note || ''].join(' ').toLocaleLowerCase('ru-RU');
+          return (!query || searchable.includes(query)) &&
+            (!tank || b.tank === tank) &&
+            (!from || (b.date || '') >= from) &&
+            (!to || (b.date || '') <= to);
+        });
+        const sorters = {
+          newest: (a, b) => (b.created_at || '').localeCompare(a.created_at || ''),
+          oldest: (a, b) => (a.created_at || '').localeCompare(b.created_at || ''),
+          damage: (a, b) => (Number(b.damage) || 0) - (Number(a.damage) || 0),
+          assist: (a, b) => (Number(b.assist) || 0) - (Number(a.assist) || 0),
+          kills: (a, b) => (Number(b.kills) || 0) - (Number(a.kills) || 0)
+        };
+        return filtered.sort(sorters[sort] || sorters.newest);
+      }
+
+      function refreshTankFilter() {
+        const select = $('tankFilter');
+        const current = select.value;
+        const tanks = [...new Set(battles.map((b) => (b.tank || '').trim()).filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b, 'ru'));
+        select.replaceChildren(new Option('Все танки', ''));
+        for (const tank of tanks) select.add(new Option(tank, tank));
+        select.value = tanks.includes(current) ? current : '';
+      }
+
       function render() {
         $('count').textContent = battles.length;
         $('best').textContent = battles.length ? Math.max(...battles.map((x) => Number(x.damage) || 0)).toLocaleString('ru-RU') : '0';
         $('bestAssist').textContent = battles.length ? Math.max(...battles.map((x) => Number(x.assist) || 0)).toLocaleString('ru-RU') : '0';
         $('kills').textContent = battles.length ? Math.max(...battles.map((x) => Number(x.kills) || 0)) : '0';
         $('last').textContent = battles.length ? formatDate(battles[0].date) : '—';
+        refreshTankFilter();
+        const visibleBattles = getFilteredBattles();
+        $('filterCount').innerHTML = 'Показано боёв: <strong>' + visibleBattles.length + '</strong> из ' + battles.length;
         const list = $('battleList');
         list.innerHTML = '';
         if (!battles.length) {
           list.innerHTML = '<div class="empty">Пока нет сохранённых боёв.</div>';
           return;
         }
-        for (const b of battles) {
+        if (!visibleBattles.length) {
+          list.innerHTML = '<div class="empty">По выбранным условиям ничего не найдено. Попробуй изменить запрос или сбросить фильтры.</div>';
+          return;
+        }
+        for (const b of visibleBattles) {
           const card = document.createElement('article');
           card.className = 'battle';
           const info = document.createElement('div');
@@ -307,6 +390,18 @@
         $('photoViewerImage').src = '';
         document.body.classList.remove('photo-open');
       }
+
+      ['battleSearch', 'tankFilter', 'dateFromFilter', 'dateToFilter', 'sortFilter'].forEach((id) => {
+        $(id).addEventListener(id === 'battleSearch' ? 'input' : 'change', render);
+      });
+      $('clearFilters').addEventListener('click', () => {
+        $('battleSearch').value = '';
+        $('tankFilter').value = '';
+        $('dateFromFilter').value = '';
+        $('dateToFilter').value = '';
+        $('sortFilter').value = 'newest';
+        render();
+      });
 
       $('photoViewerClose').addEventListener('click', closePhotoViewer);
       $('photoViewer').addEventListener('click', (event) => {
