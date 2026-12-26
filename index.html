@@ -6,90 +6,87 @@
     <title>TigresultMT — архив боёв</title>
     <style>
       :root {
-        --bg: #08111f;
-        --panel: #101e31;
-        --panel2: #14263d;
-        --line: #243b58;
-        --text: #edf4ff;
-        --muted: #91a7c2;
-        --blue: #2785ff;
-        --yellow: #ffd34e;
-        --red: #ff6677;
+        --bg:#050914; --panel:#0b1428; --panel2:#101e38; --line:#17446a;
+        --text:#eaf7ff; --muted:#91a9c5; --blue:#19baff; --yellow:#ffe45c;
+        --cyan:#19e5ff; --pink:#ff3bd4; --red:#ff5577;
       }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        background: radial-gradient(circle at 80% 0, #17345a 0, transparent 35%), var(--bg);
-        color: var(--text);
-        font-family: Arial, sans-serif;
+      *{box-sizing:border-box}
+      body{
+        margin:0;color:var(--text);font-family:Arial,sans-serif;min-height:100vh;
+        background:
+          radial-gradient(ellipse at 50% -10%,rgba(0,177,255,.22),transparent 42%),
+          radial-gradient(ellipse at 95% 35%,rgba(255,43,207,.12),transparent 35%),
+          linear-gradient(145deg,#050914,#071326 58%,#09091b);
       }
-      header {
-        padding: 28px 5%;
-        border-bottom: 1px solid var(--line);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        flex-wrap: wrap;
-      }
-      .logo { font-size: 27px; font-weight: 900; letter-spacing: 1px; }
-      .logo span { color: var(--yellow); }
-      header p { color: var(--muted); margin: 7px 0 0; }
-      main { max-width: 1180px; margin: 28px auto; padding: 0 18px; }
-      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; margin-bottom: 22px; }
-      .stat, .panel, .battle {
-        background: linear-gradient(145deg, var(--panel), #0d1929);
-        border: 1px solid var(--line);
-        border-radius: 15px;
-      }
-      .stat { padding: 17px; }
-      .stat small { color: var(--muted); }
-      .stat strong { display: block; font-size: 25px; margin-top: 8px; color: var(--yellow); }
-      .columns { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
-      .panel { padding: 20px; }
-      .panel h2 { margin: 0 0 16px; font-size: 19px; }
-      label { display: block; color: var(--muted); font-size: 13px; margin: 13px 0 6px; }
-      input, textarea {
-        width: 100%; padding: 11px 12px; border-radius: 9px; border: 1px solid var(--line);
-        background: #091626; color: var(--text); font: inherit;
-      }
-      input[type='file'] { font-size: 12px; padding: 9px; }
-      textarea { min-height: 75px; resize: vertical; }
-      button {
-        border: 0; border-radius: 9px; padding: 12px 15px; background: var(--yellow);
-        color: #152033; font-weight: 800; cursor: pointer; margin-top: 15px; width: 100%;
-      }
-      button:hover { filter: brightness(1.06); }
-      .hint { font-size: 12px; line-height: 1.5; color: var(--muted); margin-top: 8px; }
-      .battle-list { display: grid; gap: 12px; }
-      .battle { padding: 15px; display: grid; grid-template-columns: 1fr 130px; gap: 14px; }
-      .battle h3 { margin: 0 0 7px; }
-      .meta { color: var(--muted); font-size: 13px; line-height: 1.7; }
-      .damage { color: var(--yellow); font-weight: 800; }
-      .battle img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; background: #07101c; cursor: zoom-in; transition: transform .18s ease, filter .18s ease; }
-      .battle img:hover { filter: brightness(1.12); }
-      .photo-viewer {
-        position: fixed; inset: 0; z-index: 9999; display: none; align-items: center;
-        justify-content: center; padding: 56px 20px 20px; background: rgba(3, 8, 16, .92);
-      }
-      .photo-viewer.open { display: flex; }
-      .photo-viewer img { display: block; max-width:  min(1100px, 95vw); max-height: 88vh; width: auto; height: auto; object-fit: contain; border-radius: 10px; box-shadow: 0 18px 70px rgba(0,0,0,.55); }
-      .photo-viewer-close {
-        position: absolute; top: 14px; right: 18px; width: 44px; height: 44px; margin: 0;
-        padding: 0; border-radius: 50%; background: #243b58; color: white; font-size: 28px; line-height: 1;
-      }
-      body.photo-open { overflow: hidden; }
-      .delete { background: #422331; color: #ffdce1; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
-      .edit { background: #183b62; color: #e7f2ff; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
-      .logout { width: auto; background: #243b58; color: var(--text); margin: 0 0 12px; }
-      .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
-      @media (max-width: 850px) {
-        .columns { grid-template-columns: 1fr; }
-        .stats { grid-template-columns: repeat(2, 1fr); }
-      }
-      @media (max-width: 520px) {
-        .battle { grid-template-columns: 1fr; }
-        .battle img { height: 170px; }
+      body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.22;
+        background-image:linear-gradient(rgba(25,186,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(25,186,255,.08) 1px,transparent 1px);
+        background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+      header{min-height:150px;padding:24px 5%;border-bottom:1px solid rgba(25,186,255,.3);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;
+        background:linear-gradient(90deg,rgba(3,10,24,.92),rgba(8,28,54,.72),rgba(3,10,24,.92));
+        box-shadow:0 8px 35px rgba(0,0,0,.25)}
+      .logo{font-size:clamp(29px,4vw,43px);font-weight:1000;letter-spacing:3px;line-height:1.15;
+        color:#168fff;-webkit-text-stroke:1.3px #ffe45c;text-shadow:0 0 8px rgba(25,186,255,.9),0 0 24px rgba(25,186,255,.55)}
+      .logo span{color:#ffe45c;-webkit-text-stroke:1.3px #168fff;text-shadow:0 0 9px rgba(255,228,92,.85),0 0 22px rgba(255,228,92,.4)}
+      header p{color:#a8c8e8;margin:10px 0 0;letter-spacing:.5px}
+      header .hint{font-size:13px;color:var(--cyan);letter-spacing:2px;text-transform:uppercase}
+      main{max-width:1180px;margin:32px auto;padding:0 20px}
+      .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin-bottom:25px}
+      .stat,.panel,.battle{background:linear-gradient(145deg,rgba(12,27,51,.96),rgba(7,15,31,.96));
+        border:1px solid rgba(25,186,255,.34);border-radius:13px;box-shadow:0 0 18px rgba(0,156,255,.08),inset 0 0 20px rgba(25,186,255,.025)}
+      .stat{padding:17px;position:relative;overflow:hidden}
+      .stat:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+      .stat small{color:#9cb5d1;font-size:12px}
+      .stat strong{display:block;font-size:clamp(19px,2vw,25px);margin-top:9px;color:var(--yellow);text-shadow:0 0 12px rgba(255,228,92,.28)}
+      .columns{display:block}
+      .panel{padding:22px;margin-bottom:20px}
+      .panel h2{margin:0 0 18px;font-size:21px;letter-spacing:.5px;color:#eaf8ff;text-shadow:0 0 12px rgba(25,186,255,.35)}
+      label{display:block;color:#a8c5e2;font-size:13px;margin:14px 0 7px}
+      input,textarea{width:100%;padding:12px 13px;border-radius:8px;border:1px solid #205477;background:#061020;color:var(--text);font:inherit;outline:none}
+      input:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(25,229,255,.12),0 0 15px rgba(25,229,255,.12)}
+      input[type=file]{font-size:12px;padding:10px}
+      textarea{min-height:80px;resize:vertical}
+      button{border:1px solid rgba(255,228,92,.65);border-radius:8px;padding:12px 16px;
+        background:linear-gradient(100deg,#ffe45c,#ffbd38);color:#10172b;font-weight:900;cursor:pointer;margin-top:15px;width:100%;
+        box-shadow:0 0 16px rgba(255,208,55,.16);transition:transform .18s,filter .18s}
+      button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+      .hint{font-size:12px;line-height:1.6;color:#849fbd;margin-top:9px}
+      .battle-list{display:grid;gap:15px}
+      .battle{padding:15px;display:grid;grid-template-columns:minmax(180px,34%) 1fr;grid-template-areas:"photo stats" "note note";
+        gap:13px 20px;align-items:center;transition:border-color .2s,box-shadow .2s}
+      .battle:hover{border-color:rgba(25,229,255,.72);box-shadow:0 0 22px rgba(25,186,255,.13)}
+      .battle>div:first-child{grid-area:stats;min-width:0}
+      .battle>div:last-child{grid-area:photo}
+      .battle h3{margin:0 0 12px;font-size:23px;color:#fff;letter-spacing:.4px}
+      .meta{color:#a7bdd6;font-size:14px;line-height:1.7}
+      .battle .meta{margin:0}
+      .battle .damage{display:none}
+      .battle .battle-metrics{display:grid;gap:7px}
+      .battle .metric{display:flex;align-items:baseline;gap:9px;font-size:clamp(16px,2vw,21px);font-weight:800;color:var(--yellow);text-shadow:0 0 10px rgba(255,228,92,.18)}
+      .battle .metric span{min-width:85px;color:#8edfff;font-size:13px;font-weight:700;text-shadow:none}
+      .battle .battle-note{grid-area:note;padding:12px 14px;border-top:1px solid rgba(25,186,255,.2);color:#b4c8df;line-height:1.6}
+      .battle img{width:100%;height:100%;min-height:185px;max-height:270px;object-fit:cover;border-radius:9px;background:#07101c;cursor:zoom-in;border:1px solid rgba(25,186,255,.35)}
+      .photo-viewer{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:56px 20px 20px;background:rgba(2,6,16,.95)}
+      .photo-viewer.open{display:flex}
+      .photo-viewer img{display:block;max-width:min(1100px,95vw);max-height:88vh;width:auto;height:auto;object-fit:contain;border-radius:10px;box-shadow:0 0 35px rgba(25,186,255,.25)}
+      .photo-viewer-close{position:absolute;top:14px;right:18px;width:44px;height:44px;margin:0;padding:0;border-radius:50%;background:#102844;color:white;font-size:28px;line-height:1}
+      body.photo-open{overflow:hidden}
+      .delete{background:#39152d;color:#ffdce8;border:1px solid #ff3b9c;width:auto;padding:8px 12px;font-size:12px;margin:12px 7px 0 0;box-shadow:0 0 12px rgba(255,59,156,.12)}
+      .edit{background:#10385a;color:#dff8ff;border:1px solid #19baff;width:auto;padding:8px 12px;font-size:12px;margin:12px 7px 0 0;box-shadow:0 0 12px rgba(25,186,255,.12)}
+      .logout{width:auto;background:#17324e;color:var(--text);margin:0 0 12px;border-color:#19baff}
+      .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed #205477;border-radius:10px}
+      #adminLogin{max-width:430px;margin:32px auto!important;background:#081427;border:1px solid rgba(25,186,255,.45)!important;box-shadow:0 0 22px rgba(25,186,255,.1)}
+      #adminLogin h3,#resetPassword h3{margin-top:0;color:#dff8ff}
+      #loginMessage,#resetMessage{color:var(--cyan);font-size:13px}
+      #adminPanel{max-width:760px;margin:0 auto 22px}
+      @media(max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media(max-width:620px){
+        header{min-height:125px;padding:22px 14px}.logo{letter-spacing:2px}
+        main{margin:20px auto;padding:0 12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+        .stat{padding:13px}.stat strong{font-size:19px}
+        .panel{padding:15px}.battle{grid-template-columns:1fr;grid-template-areas:"photo" "stats" "note";gap:12px}
+        .battle img{height:190px;min-height:0}.battle h3{font-size:20px}.battle .metric{font-size:18px}
+        .battle .metric span{min-width:78px}
       }
     </style>
   </head>
@@ -97,9 +94,9 @@
     <header>
       <div>
         <div class="logo">TIGRESULT<span>MT</span></div>
-        <p>Личный архив боёв World of Tanks Blitz</p>
+        <p>Личный архив боёв „Мир танков Lesta“</p>
       </div>
-      <div class="hint">Твоя статистика. Твои лучшие бои.</div>
+      <div class="hint">Лучшие бои</div>
     </header>
     <div id="photoViewer" class="photo-viewer" aria-hidden="true">
       <button id="photoViewerClose" class="photo-viewer-close" type="button" aria-label="Закрыть">×</button>
@@ -141,7 +138,7 @@
         </section>
       </div>
       <p class="hint" style="text-align: center; margin: 22px 0">
-        Версия 3.0 · Данные и фотографии хранятся в общей облачной базе Supabase.
+        Версия 1.0 · Данные и фотографии хранятся в общей облачной базе „Supabase“.
       </p>
       <div id="resetPassword" class="card" style="display: none">
         <h3>Установка нового пароля</h3>
@@ -215,16 +212,31 @@
           h.textContent = b.tank || 'Без названия';
           const meta = document.createElement('div');
           meta.className = 'meta';
-          meta.textContent = `${formatDate(b.date)} · Урон: ${Number(b.damage || 0).toLocaleString('ru-RU')} · Ассист: ${Number(b.assist || 0).toLocaleString('ru-RU')} · Фраги: ${b.kills || 0}${b.xp ? ` · Опыт: ${b.xp}` : ''}`;
-          const damage = document.createElement('div');
-          damage.className = 'damage';
-          damage.textContent = `${Number(b.damage || 0).toLocaleString('ru-RU')} урона`;
-          info.append(h, meta, damage);
+          meta.textContent = formatDate(b.date);
+          const metrics = document.createElement('div');
+          metrics.className = 'battle-metrics';
+          const metricRows = [
+            ['Урон', Number(b.damage || 0).toLocaleString('ru-RU')],
+            ['Ассист', Number(b.assist || 0).toLocaleString('ru-RU')],
+            ['Фраги', String(b.kills || 0)],
+            ['Опыт', b.xp == null || b.xp === '' ? '—' : Number(b.xp).toLocaleString('ru-RU')]
+          ];
+          for (const [label, value] of metricRows) {
+            const row = document.createElement('div');
+            row.className = 'metric';
+            const name = document.createElement('span');
+            name.textContent = label;
+            const number = document.createElement('strong');
+            number.textContent = value;
+            row.append(name, number);
+            metrics.append(row);
+          }
+          info.append(h, meta, metrics);
           if (b.note) {
-            const n = document.createElement('p');
-            n.className = 'meta';
+            const n = document.createElement('div');
+            n.className = 'battle-note';
             n.textContent = b.note;
-            info.append(n);
+            card.append(n);
           }
           if (isAdmin) {
             const edit = document.createElement('button');
@@ -273,7 +285,7 @@
             placeholder.textContent = 'Без фото';
             side.append(placeholder);
           }
-          card.append(info, side);
+          card.append(side, info);
           list.append(card);
         }
       }
@@ -303,7 +315,8 @@
       async function updateAdminView() {
         await checkAdmin();
         $('adminPanel').style.display = isAdmin ? '' : 'none';
-        $('adminLogin').style.display = isAdmin ? 'none' : '';
+        const adminEntryRequested = new URLSearchParams(window.location.search).get('admin') === '1';
+        $('adminLogin').style.display = isAdmin || !adminEntryRequested ? 'none' : '';
         $('logoutBtn').style.display = isAdmin ? '' : 'none';
         render();
       }
