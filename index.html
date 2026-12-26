@@ -229,7 +229,9 @@
       }
       async function checkAdmin() {
         const { data: { user } } = await supabaseClient.auth.getUser();
-        isAdmin = !!user && user.id === ADMIN_UID;
+        const adminEntryRequested = new URLSearchParams(window.location.search).get('admin') === '1';
+        // Даже сохранённая сессия администратора не включает панель на обычной публичной ссылке.
+        isAdmin = adminEntryRequested && !!user && user.id === ADMIN_UID;
         return isAdmin;
       }
       let battles = [];
