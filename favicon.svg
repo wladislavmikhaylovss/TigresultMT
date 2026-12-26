@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#102b50"/>
+      <stop offset="1" stop-color="#030914"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="url(#bg)" stroke="#19baff" stroke-width="3"/>
+  <path d="M9 12h46M9 52h46" stroke="#19e5ff" stroke-width="1.5" opacity=".8"/>
+  <text x="32" y="40" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="900" fill="#ffe45c" stroke="#168fff" stroke-width=".8" paint-order="stroke" filter="url(#glow)">MT</text>
+</svg>
