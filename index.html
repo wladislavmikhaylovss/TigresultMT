@@ -67,7 +67,8 @@
       .meta { color: var(--muted); font-size: 13px; line-height: 1.7; }
       .damage { color: var(--yellow); font-weight: 800; }
       .battle img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; background: #07101c; }
-      .delete { background: #422331; color: #ffdce1; width: auto; padding: 7px 10px; font-size: 12px; margin-top: 8px; }
+      .delete { background: #422331; color: #ffdce1; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
+      .edit { background: #183b62; color: #e7f2ff; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
       .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
       @media (max-width: 850px) {
         .columns { grid-template-columns: 1fr; }
@@ -113,6 +114,7 @@
             <label for="note">Заметка (необязательно)</label>
             <textarea id="note" placeholder="Например, отличный бой на открытой карте"></textarea>
             <button type="submit">Сохранить бой</button>
+            <button id="cancelEditBtn" type="button" style="display:none; background:#243b58; color:var(--text);">Отменить редактирование</button>
           </form>
         </section>
         <section class="panel">
@@ -121,7 +123,7 @@
         </section>
       </div>
       <p class="hint" style="text-align: center; margin: 22px 0">
-        Версия 2.0 · Данные хранятся в этом браузере и не синхронизируются с другими устройствами.
+        Версия 3.0 · Данные и фотографии хранятся в общей облачной базе Supabase.
       </p>
       <div id="resetPassword" class="card" style="display: none">
         <h3>Установка нового пароля</h3>
@@ -156,6 +158,8 @@
         return isAdmin;
       }
       let battles = [];
+      let editingBattleId = null;
+      let editingImageUrl = null;
       const $ = (id) => document.getElementById(id);
 
       function formatDate(value) {
@@ -206,6 +210,24 @@
             info.append(n);
           }
           if (isAdmin) {
+            const edit = document.createElement('button');
+            edit.className = 'edit';
+            edit.textContent = 'Изменить';
+            edit.onclick = () => {
+              editingBattleId = b.id;
+              editingImageUrl = b.image_url || null;
+              $('tank').value = b.tank || '';
+              $('date').value = b.date || '';
+              $('damage').value = b.damage ?? '';
+              $('assist').value = b.assist ?? 0;
+              $('killsInput').value = b.kills ?? 0;
+              $('xp').value = b.xp ?? '';
+              $('note').value = b.note || '';
+              $('battleForm').querySelector('button[type="submit"]').textContent = 'Сохранить изменения';
+              $('cancelEditBtn').style.display = 'block';
+              $('adminPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+            info.append(edit);
             const del = document.createElement('button');
             del.className = 'delete';
             del.textContent = 'Удалить бой';
@@ -283,20 +305,35 @@
           kills: Number($('killsInput').value),
           xp: $('xp').value ? Number($('xp').value) : null,
           note: $('note').value.trim(),
-          image_url: imageUrl
+          image_url: imageUrl || editingImageUrl
         };
-        const { error } = await supabaseClient.from('battles').insert(record);
-        if (error) {
-          alert('Не удалось сохранить бой: ' + error.message);
+        const result = editingBattleId
+          ? await supabaseClient.from('battles').update(record).eq('id', editingBattleId)
+          : await supabaseClient.from('battles').insert(record);
+        if (result.error) {
+          alert((editingBattleId ? 'Не удалось изменить бой: ' : 'Не удалось сохранить бой: ') + result.error.message);
           return;
         }
+        const wasEditing = editingBattleId !== null;
+        editingBattleId = null;
+        editingImageUrl = null;
         $('battleForm').reset();
+        $('battleForm').querySelector('button[type="submit"]').textContent = 'Сохранить бой';
+        $('cancelEditBtn').style.display = 'none';
         $('date').value = new Date().toISOString().slice(0, 10);
         await loadBattles();
-        alert('Бой сохранён в общем архиве!');
+        alert(wasEditing ? 'Изменения сохранены!' : 'Бой сохранён в общем архиве!');
       });
 
       $('date').value = new Date().toISOString().slice(0, 10);
+      $('cancelEditBtn').addEventListener('click', () => {
+        editingBattleId = null;
+        editingImageUrl = null;
+        $('battleForm').reset();
+        $('battleForm').querySelector('button[type="submit"]').textContent = 'Сохранить бой';
+        $('cancelEditBtn').style.display = 'none';
+        $('date').value = new Date().toISOString().slice(0, 10);
+      });
 
       (async () => {
         try {
