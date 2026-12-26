@@ -69,6 +69,7 @@
       .battle img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; background: #07101c; }
       .delete { background: #422331; color: #ffdce1; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
       .edit { background: #183b62; color: #e7f2ff; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
+      .logout { width: auto; background: #243b58; color: var(--text); margin: 0 0 12px; }
       .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
       @media (max-width: 850px) {
         .columns { grid-template-columns: 1fr; }
@@ -99,6 +100,7 @@
       <div class="columns">
         <section class="panel" id="adminPanel" style="display:none">
           <h2>Добавить бой</h2>
+          <button id="logoutBtn" class="logout" type="button" style="display:none">Выйти из аккаунта</button>
           <form id="battleForm">
             <label for="tank">Танк</label><input id="tank" required placeholder="Например, ИС-7" />
             <label for="date">Дата боя</label><input id="date" type="date" required />
@@ -137,7 +139,6 @@
         <input id="adminPassword" type="password" placeholder="Пароль" />
         <button id="loginBtn" type="button">Войти</button>
         <p id="loginMessage"></p>
-        <button id="logoutBtn" type="button" style="display:none">Выйти</button>
       </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
