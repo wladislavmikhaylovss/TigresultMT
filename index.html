@@ -55,8 +55,8 @@
       .battle{padding:15px;display:grid;grid-template-columns:minmax(180px,34%) 1fr;grid-template-areas:"photo stats" "note note";
         gap:13px 20px;align-items:center;transition:border-color .2s,box-shadow .2s}
       .battle:hover{border-color:rgba(25,229,255,.72);box-shadow:0 0 22px rgba(25,186,255,.13)}
-      .battle>div:first-child{grid-area:stats;min-width:0}
-      .battle>div:last-child{grid-area:photo}
+      .battle-info{grid-area:stats;min-width:0}
+      .battle-photo{grid-area:photo;min-width:0}
       .battle h3{margin:0 0 12px;font-size:23px;color:#fff;letter-spacing:.4px}
       .meta{color:#a7bdd6;font-size:14px;line-height:1.7}
       .battle .meta{margin:0}
@@ -208,6 +208,7 @@
           const card = document.createElement('article');
           card.className = 'battle';
           const info = document.createElement('div');
+          info.className = 'battle-info';
           const h = document.createElement('h3');
           h.textContent = b.tank || 'Без названия';
           const meta = document.createElement('div');
@@ -272,6 +273,7 @@
             info.append(del);
           }
           const side = document.createElement('div');
+          side.className = 'battle-photo';
           if (b.image_url) {
             const img = document.createElement('img');
             img.alt = 'Скриншот боя';
