@@ -96,7 +96,7 @@
         <div class="stat"><small>Последний добавленный бой</small><strong id="last">—</strong></div>
       </section>
       <div class="columns">
-        <section class="panel">
+        <section class="panel" id="adminPanel" style="display:none">
           <h2>Добавить бой</h2>
           <form id="battleForm">
             <label for="tank">Танк</label><input id="tank" required placeholder="Например, ИС-7" />
@@ -109,7 +109,7 @@
             <label for="xp">Опыт (необязательно)</label>
             <input id="xp" type="number" min="0" placeholder="Например, 1200" />
             <label for="photo">Скриншот боя</label><input id="photo" type="file" accept="image/*" />
-            <div class="hint">Можно добавить изображение размером до 10 МБ. Фотографии сохраняются в хранилище браузера на этом компьютере.</div>
+            <div class="hint">Можно добавить изображение размером до 10 МБ. Фотографии сохраняются в общем облачном архиве.</div>
             <label for="note">Заметка (необязательно)</label>
             <textarea id="note" placeholder="Например, отличный бой на открытой карте"></textarea>
             <button type="submit">Сохранить бой</button>
@@ -129,12 +129,13 @@
         <button id="savePassword" type="button">Сохранить пароль</button>
         <p id="resetMessage"></p>
       </div>
-      <div id="adminLogin" class="card">
+      <div id="adminLogin" class="card" style="margin-top:20px; padding:16px; border:1px solid var(--line); border-radius:12px;">
         <h3>Вход администратора</h3>
         <input id="adminEmail" type="email" placeholder="Твоя почта" />
         <input id="adminPassword" type="password" placeholder="Пароль" />
         <button id="loginBtn" type="button">Войти</button>
         <p id="loginMessage"></p>
+        <button id="logoutBtn" type="button" style="display:none">Выйти</button>
       </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -154,81 +155,27 @@
         isAdmin = !!user && user.id === ADMIN_UID;
         return isAdmin;
       }
-      const DB_NAME = 'tigresultmt_db', STORE = 'battles', LEGACY_KEY = 'tigresultmt_battles_v1';
-      let db, battles = [];
+      let isAdmin = false;
+      let battles = [];
       const $ = (id) => document.getElementById(id);
-      function openDB() {
-        return new Promise((resolve, reject) => {
-          const req = indexedDB.open(DB_NAME, 1);
-          req.onupgradeneeded = () => {
-            const d = req.result;
-            if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error);
-        });
-      }
-      function allRecords() {
-        return new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE, 'readonly');
-          const r = tx.objectStore(STORE).getAll();
-          r.onsuccess = () => resolve(r.result || []);
-          r.onerror = () => reject(r.error);
-        });
-      }
-      function saveRecord(record) {
-        return new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE, 'readwrite');
-          tx.objectStore(STORE).put(record);
-          tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error);
-          tx.onabort = () => reject(tx.error || new Error('Не удалось сохранить данные'));
-        });
-      }
-      function deleteRecord(id) {
-        return new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE, 'readwrite');
-          tx.objectStore(STORE).delete(id);
-          tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error);
-        });
-      }
-      async function migrateOldRecords() {
-        const old = localStorage.getItem(LEGACY_KEY);
-        if (!old) return;
-        try {
-          const parsed = JSON.parse(old);
-          if (Array.isArray(parsed) && parsed.length) {
-            const existing = await allRecords();
-            if (!existing.length) {
-              for (const item of parsed) {
-                let imageBlob = null;
-                if (item.image) {
-                  try {
-                    const parts = item.image.split(',');
-                    const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
-                    const raw = atob(parts[1]);
-                    const bytes = new Uint8Array(raw.length);
-                    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-                    imageBlob = new Blob([bytes], { type: mime });
-                  } catch (e) {}
-                }
-                await saveRecord({ ...item, imageBlob: imageBlob || undefined, image: undefined });
-              }
-            }
-          }
-          localStorage.removeItem(LEGACY_KEY);
-        } catch (e) {
-          console.warn('Перенос старых записей не выполнен', e);
-        }
-      }
+
       function formatDate(value) {
         if (!value) return 'Дата не указана';
         const d = new Date(value + 'T00:00:00');
         return d.toLocaleDateString('ru-RU');
       }
+
+      async function loadBattles() {
+        const { data, error } = await supabaseClient
+          .from('battles')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        battles = data || [];
+        render();
+      }
+
       function render() {
-        battles.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         $('count').textContent = battles.length;
         $('best').textContent = battles.length ? Math.max(...battles.map((x) => Number(x.damage) || 0)).toLocaleString('ru-RU') : '0';
         $('bestAssist').textContent = battles.length ? Math.max(...battles.map((x) => Number(x.assist) || 0)).toLocaleString('ru-RU') : '0';
@@ -237,7 +184,7 @@
         const list = $('battleList');
         list.innerHTML = '';
         if (!battles.length) {
-          list.innerHTML = '<div class="empty">Пока нет сохранённых боёв. Добавь первый бой слева.</div>';
+          list.innerHTML = '<div class="empty">Пока нет сохранённых боёв.</div>';
           return;
         }
         for (const b of battles) {
@@ -259,27 +206,26 @@
             n.textContent = b.note;
             info.append(n);
           }
-          const del = document.createElement('button');
-          del.className = 'delete';
-          del.textContent = 'Удалить бой';
-          del.onclick = async () => {
-            if (confirm('Удалить эту запись?')) {
-              await deleteRecord(b.id);
-              battles = await allRecords();
-              render();
-            }
-          };
-          info.append(del);
+          if (isAdmin) {
+            const del = document.createElement('button');
+            del.className = 'delete';
+            del.textContent = 'Удалить бой';
+            del.onclick = async () => {
+              if (!confirm('Удалить эту запись?')) return;
+              const { error } = await supabaseClient.from('battles').delete().eq('id', b.id);
+              if (error) {
+                alert('Не удалось удалить бой: ' + error.message);
+                return;
+              }
+              await loadBattles();
+            };
+            info.append(del);
+          }
           const side = document.createElement('div');
-          if (b.imageBlob) {
+          if (b.image_url) {
             const img = document.createElement('img');
             img.alt = 'Скриншот боя';
-            img.src = URL.createObjectURL(b.imageBlob);
-            side.append(img);
-          } else if (b.image) {
-            const img = document.createElement('img');
-            img.alt = 'Скриншот боя';
-            img.src = b.image;
+            img.src = b.image_url;
             side.append(img);
           } else {
             const placeholder = document.createElement('div');
@@ -291,8 +237,21 @@
           list.append(card);
         }
       }
+
+      async function updateAdminView() {
+        await checkAdmin();
+        $('adminPanel').style.display = isAdmin ? '' : 'none';
+        $('adminLogin').style.display = isAdmin ? 'none' : '';
+        $('logoutBtn').style.display = isAdmin ? '' : 'none';
+        render();
+      }
+
       $('battleForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!isAdmin) {
+          alert('Сначала войди как администратор.');
+          return;
+        }
         const file = $('photo').files[0];
         if (file && file.size > 10 * 1024 * 1024) {
           alert('Изображение слишком большое. Максимальный размер — 10 МБ.');
@@ -302,8 +261,22 @@
           alert('Выбери файл изображения.');
           return;
         }
+        let imageUrl = null;
+        if (file) {
+          const safeName = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+          const { error: uploadError } = await supabaseClient.storage
+            .from('battle-photos')
+            .upload(safeName, file, { upsert: false });
+          if (uploadError) {
+            alert('Не удалось загрузить фото. Проверь политику загрузки хранилища: ' + uploadError.message);
+            return;
+          }
+          const { data: publicData } = supabaseClient.storage
+            .from('battle-photos')
+            .getPublicUrl(safeName);
+          imageUrl = publicData.publicUrl;
+        }
         const record = {
-          id: Date.now().toString(36) + Math.random().toString(36).slice(2),
           tank: $('tank').value.trim(),
           date: $('date').value,
           damage: Number($('damage').value),
@@ -311,33 +284,31 @@
           kills: Number($('killsInput').value),
           xp: $('xp').value ? Number($('xp').value) : null,
           note: $('note').value.trim(),
-          imageBlob: file || null,
-          createdAt: Date.now(),
+          image_url: imageUrl
         };
-        try {
-          await saveRecord(record);
-          battles = await allRecords();
-          render();
-          $('battleForm').reset();
-          $('date').value = new Date().toISOString().slice(0, 10);
-          alert('Бой сохранён!');
-        } catch (err) {
-          console.error(err);
-          alert('Не удалось сохранить запись. Возможно, в браузере закончилось место.');
+        const { error } = await supabaseClient.from('battles').insert(record);
+        if (error) {
+          alert('Не удалось сохранить бой: ' + error.message);
+          return;
         }
+        $('battleForm').reset();
+        $('date').value = new Date().toISOString().slice(0, 10);
+        await loadBattles();
+        alert('Бой сохранён в общем архиве!');
       });
+
+      $('date').value = new Date().toISOString().slice(0, 10);
+
       (async () => {
         try {
-          db = await openDB();
-          await migrateOldRecords();
-          battles = await allRecords();
-          $('date').value = new Date().toISOString().slice(0, 10);
-          render();
+          await updateAdminView();
+          await loadBattles();
         } catch (e) {
           console.error(e);
-          $('battleList').innerHTML = '<div class="empty">Не удалось открыть хранилище. Попробуй открыть сайт в актуальной версии Chrome или Edge.</div>';
+          $('battleList').innerHTML = '<div class="empty">Не удалось загрузить архив. Проверь подключение к Supabase и права SELECT.</div>';
         }
       })();
+
       document.getElementById('loginBtn').addEventListener('click', async () => {
         const email = document.getElementById('adminEmail').value.trim();
         const password = document.getElementById('adminPassword').value;
@@ -355,7 +326,17 @@
           return;
         }
         message.textContent = 'Вход администратора выполнен!';
+        await updateAdminView();
+        await loadBattles();
       });
+
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        await supabaseClient.auth.signOut();
+        isAdmin = false;
+        await updateAdminView();
+        await loadBattles();
+      });
+
       document.getElementById('savePassword').addEventListener('click', async () => {
         const password = document.getElementById('newPassword').value;
         const message = document.getElementById('resetMessage');
