@@ -66,7 +66,19 @@
       .battle h3 { margin: 0 0 7px; }
       .meta { color: var(--muted); font-size: 13px; line-height: 1.7; }
       .damage { color: var(--yellow); font-weight: 800; }
-      .battle img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; background: #07101c; }
+      .battle img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; background: #07101c; cursor: zoom-in; transition: transform .18s ease, filter .18s ease; }
+      .battle img:hover { filter: brightness(1.12); }
+      .photo-viewer {
+        position: fixed; inset: 0; z-index: 9999; display: none; align-items: center;
+        justify-content: center; padding: 56px 20px 20px; background: rgba(3, 8, 16, .92);
+      }
+      .photo-viewer.open { display: flex; }
+      .photo-viewer img { display: block; max-width:  min(1100px, 95vw); max-height: 88vh; width: auto; height: auto; object-fit: contain; border-radius: 10px; box-shadow: 0 18px 70px rgba(0,0,0,.55); }
+      .photo-viewer-close {
+        position: absolute; top: 14px; right: 18px; width: 44px; height: 44px; margin: 0;
+        padding: 0; border-radius: 50%; background: #243b58; color: white; font-size: 28px; line-height: 1;
+      }
+      body.photo-open { overflow: hidden; }
       .delete { background: #422331; color: #ffdce1; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
       .edit { background: #183b62; color: #e7f2ff; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
       .logout { width: auto; background: #243b58; color: var(--text); margin: 0 0 12px; }
@@ -89,6 +101,10 @@
       </div>
       <div class="hint">Твоя статистика. Твои лучшие бои.</div>
     </header>
+    <div id="photoViewer" class="photo-viewer" aria-hidden="true">
+      <button id="photoViewerClose" class="photo-viewer-close" type="button" aria-label="Закрыть">×</button>
+      <img id="photoViewerImage" alt="Скриншот боя в полном размере" />
+    </div>
     <main>
       <section class="stats">
         <div class="stat"><small>Всего боёв в архиве</small><strong id="count">0</strong></div>
@@ -248,6 +264,8 @@
             const img = document.createElement('img');
             img.alt = 'Скриншот боя';
             img.src = b.image_url;
+            img.title = 'Нажми, чтобы открыть фотографию';
+            img.addEventListener('click', () => openPhotoViewer(b.image_url));
             side.append(img);
           } else {
             const placeholder = document.createElement('div');
@@ -259,6 +277,28 @@
           list.append(card);
         }
       }
+
+      function openPhotoViewer(url) {
+        $('photoViewerImage').src = url;
+        $('photoViewer').classList.add('open');
+        $('photoViewer').setAttribute('aria-hidden', 'false');
+        document.body.classList.add('photo-open');
+      }
+
+      function closePhotoViewer() {
+        $('photoViewer').classList.remove('open');
+        $('photoViewer').setAttribute('aria-hidden', 'true');
+        $('photoViewerImage').src = '';
+        document.body.classList.remove('photo-open');
+      }
+
+      $('photoViewerClose').addEventListener('click', closePhotoViewer);
+      $('photoViewer').addEventListener('click', (event) => {
+        if (event.target === $('photoViewer')) closePhotoViewer();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closePhotoViewer();
+      });
 
       async function updateAdminView() {
         await checkAdmin();
