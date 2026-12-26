@@ -91,7 +91,15 @@
       #adminLogin{max-width:430px;margin:32px auto!important;background:#081427;border:1px solid rgba(25,186,255,.45)!important;box-shadow:0 0 22px rgba(25,186,255,.1)}
       #adminLogin h3,#resetPassword h3{margin-top:0;color:#dff8ff}
       #loginMessage,#resetMessage{color:var(--cyan);font-size:13px}
-      #adminPanel{max-width:760px;margin:0 auto 22px}
+      #adminPanel{max-width:760px;width:min(760px,100%);max-height:calc(100vh - 40px);overflow-y:auto;margin:0}
+      .admin-modal{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(2,6,16,.82);backdrop-filter:blur(7px)}
+      .admin-modal.open{display:flex}
+      .admin-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+      .admin-modal-head h2{margin:0}
+      .admin-modal-close{flex:0 0 42px;width:42px;height:42px;margin:0;padding:0;border-radius:50%;font-size:27px;line-height:1;background:#102844;color:#fff;border:1px solid var(--cyan);box-shadow:0 0 14px rgba(25,229,255,.2)}
+      .add-battle-open{width:auto;margin:0 0 16px;padding:11px 18px;background:linear-gradient(100deg,#ffe45c,#ffbd38);color:#10172b}
+      body.admin-modal-open{overflow:hidden}
+      @media(max-width:620px){.admin-modal{padding:10px}.admin-modal #adminPanel{max-height:calc(100vh - 20px)}}
       @media(max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
       @media(max-width:620px){
         header{min-height:125px;padding:22px 14px}.logo{letter-spacing:2px}
@@ -125,7 +133,10 @@
       </section>
       <div class="columns">
         <section class="panel">
-          <h2>История боёв</h2>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+            <h2 style="margin:0">История боёв</h2>
+            <button id="openAddBattleBtn" class="add-battle-open" type="button" style="display:none">＋ Добавить бой</button>
+          </div>
           <div class="battle-filters">
             <div class="filter-field">
               <label for="battleSearch">Поиск по архиву</label>
@@ -160,8 +171,12 @@
           </div>
           <div id="battleList" class="battle-list"><div class="empty">Загрузка архива…</div></div>
         </section>
-        <section class="panel" id="adminPanel" style="display:none">
-          <h2>Добавить бой</h2>
+        <div id="adminModal" class="admin-modal" aria-hidden="true">
+        <section class="panel" id="adminPanel">
+          <div class="admin-modal-head">
+            <h2 id="adminPanelTitle">Добавить бой</h2>
+            <button id="closeAdminModalBtn" class="admin-modal-close" type="button" aria-label="Закрыть">×</button>
+          </div>
           <button id="logoutBtn" class="logout" type="button" style="display:none">Выйти из аккаунта</button>
           <form id="battleForm">
             <label for="tank">Танк</label><input id="tank" required placeholder="Например, ИС-7" />
@@ -181,6 +196,7 @@
             <button id="cancelEditBtn" type="button" style="display:none; background:#243b58; color:var(--text);">Отменить редактирование</button>
           </form>
         </section>
+        </div>
       </div>
       <p class="hint" style="text-align: center; margin: 22px 0">
         Версия 1.0 · Данные и фотографии хранятся в общей облачной базе „Supabase“.
@@ -340,7 +356,8 @@
               $('note').value = b.note || '';
               $('battleForm').querySelector('button[type="submit"]').textContent = 'Сохранить изменения';
               $('cancelEditBtn').style.display = 'block';
-              $('adminPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+              $('adminPanelTitle').textContent = 'Изменить бой';
+              openAdminModal();
             };
             info.append(edit);
             const del = document.createElement('button');
@@ -377,6 +394,35 @@
         }
       }
 
+      function openAdminModal() {
+        if (!isAdmin) return;
+        $('adminModal').classList.add('open');
+        $('adminModal').setAttribute('aria-hidden', 'false');
+        document.body.classList.add('admin-modal-open');
+      }
+
+      function closeAdminModal() {
+        $('adminModal').classList.remove('open');
+        $('adminModal').setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('admin-modal-open');
+      }
+
+      $('openAddBattleBtn').addEventListener('click', () => {
+        editingBattleId = null;
+        editingImageUrl = null;
+        $('battleForm').reset();
+        $('battleForm').querySelector('button[type="submit"]').textContent = 'Сохранить бой';
+        $('cancelEditBtn').style.display = 'none';
+        $('adminPanelTitle').textContent = 'Добавить бой';
+        $('date').value = new Date().toISOString().slice(0, 10);
+        openAdminModal();
+        $('tank').focus();
+      });
+      $('closeAdminModalBtn').addEventListener('click', closeAdminModal);
+      $('adminModal').addEventListener('click', (event) => {
+        if (event.target === $('adminModal')) closeAdminModal();
+      });
+
       function openPhotoViewer(url) {
         $('photoViewerImage').src = url;
         $('photoViewer').classList.add('open');
@@ -408,12 +454,16 @@
         if (event.target === $('photoViewer')) closePhotoViewer();
       });
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') closePhotoViewer();
+        if (event.key === 'Escape') {
+          closePhotoViewer();
+          closeAdminModal();
+        }
       });
 
       async function updateAdminView() {
         await checkAdmin();
-        $('adminPanel').style.display = isAdmin ? '' : 'none';
+        $('openAddBattleBtn').style.display = isAdmin ? '' : 'none';
+        if (!isAdmin) closeAdminModal();
         const adminEntryRequested = new URLSearchParams(window.location.search).get('admin') === '1';
         $('adminLogin').style.display = isAdmin || !adminEntryRequested ? 'none' : '';
         $('logoutBtn').style.display = isAdmin ? '' : 'none';
@@ -475,6 +525,8 @@
         $('cancelEditBtn').style.display = 'none';
         $('date').value = new Date().toISOString().slice(0, 10);
         await loadBattles();
+        closeAdminModal();
+        $('adminPanelTitle').textContent = 'Добавить бой';
         alert(wasEditing ? 'Изменения сохранены!' : 'Бой сохранён в общем архиве!');
       });
 
@@ -485,6 +537,7 @@
         $('battleForm').reset();
         $('battleForm').querySelector('button[type="submit"]').textContent = 'Сохранить бой';
         $('cancelEditBtn').style.display = 'none';
+        $('adminPanelTitle').textContent = 'Добавить бой';
         $('date').value = new Date().toISOString().slice(0, 10);
       });
 
