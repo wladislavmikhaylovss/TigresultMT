@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TigresultMT — архив боёв</title>
+    <style>
+      :root {
+        --bg: #08111f;
+        --panel: #101e31;
+        --panel2: #14263d;
+        --line: #243b58;
+        --text: #edf4ff;
+        --muted: #91a7c2;
+        --blue: #2785ff;
+        --yellow: #ffd34e;
+        --red: #ff6677;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: radial-gradient(circle at 80% 0, #17345a 0, transparent 35%), var(--bg);
+        color: var(--text);
+        font-family: Arial, sans-serif;
+      }
+      header {
+        padding: 28px 5%;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .logo { font-size: 27px; font-weight: 900; letter-spacing: 1px; }
+      .logo span { color: var(--yellow); }
+      header p { color: var(--muted); margin: 7px 0 0; }
+      main { max-width: 1180px; margin: 28px auto; padding: 0 18px; }
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; margin-bottom: 22px; }
+      .stat, .panel, .battle {
+        background: linear-gradient(145deg, var(--panel), #0d1929);
+        border: 1px solid var(--line);
+        border-radius: 15px;
+      }
+      .stat { padding: 17px; }
+      .stat small { color: var(--muted); }
+      .stat strong { display: block; font-size: 25px; margin-top: 8px; color: var(--yellow); }
+      .columns { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+      .panel { padding: 20px; }
+      .panel h2 { margin: 0 0 16px; font-size: 19px; }
+      label { display: block; color: var(--muted); font-size: 13px; margin: 13px 0 6px; }
+      input, textarea {
+        width: 100%; padding: 11px 12px; border-radius: 9px; border: 1px solid var(--line);
+        background: #091626; color: var(--text); font: inherit;
+      }
+      input[type='file'] { font-size: 12px; padding: 9px; }
+      textarea { min-height: 75px; resize: vertical; }
+      button {
+        border: 0; border-radius: 9px; padding: 12px 15px; background: var(--yellow);
+        color: #152033; font-weight: 800; cursor: pointer; margin-top: 15px; width: 100%;
+      }
+      button:hover { filter: brightness(1.06); }
+      .hint { font-size: 12px; line-height: 1.5; color: var(--muted); margin-top: 8px; }
+      .battle-list { display: grid; gap: 12px; }
+      .battle { padding: 15px; display: grid; grid-template-columns: 1fr 130px; gap: 14px; }
+      .battle h3 { margin: 0 0 7px; }
+      .meta { color: var(--muted); font-size: 13px; line-height: 1.7; }
+      .damage { color: var(--yellow); font-weight: 800; }
+      .battle img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; background: #07101c; cursor: zoom-in; transition: transform .18s ease, filter .18s ease; }
+      .battle img:hover { filter: brightness(1.12); }
+      .photo-viewer {
+        position: fixed; inset: 0; z-index: 9999; display: none; align-items: center;
+        justify-content: center; padding: 56px 20px 20px; background: rgba(3, 8, 16, .92);
+      }
+      .photo-viewer.open { display: flex; }
+      .photo-viewer img { display: block; max-width:  min(1100px, 95vw); max-height: 88vh; width: auto; height: auto; object-fit: contain; border-radius: 10px; box-shadow: 0 18px 70px rgba(0,0,0,.55); }
+      .photo-viewer-close {
+        position: absolute; top: 14px; right: 18px; width: 44px; height: 44px; margin: 0;
+        padding: 0; border-radius: 50%; background: #243b58; color: white; font-size: 28px; line-height: 1;
+      }
+      body.photo-open { overflow: hidden; }
+      .delete { background: #422331; color: #ffdce1; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
+      .edit { background: #183b62; color: #e7f2ff; width: auto; padding: 7px 10px; font-size: 12px; margin: 8px 6px 0 0; }
+      .logout { width: auto; background: #243b58; color: var(--text); margin: 0 0 12px; }
+      .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+      @media (max-width: 850px) {
+        .columns { grid-template-columns: 1fr; }
+        .stats { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 520px) {
+        .battle { grid-template-columns: 1fr; }
+        .battle img { height: 170px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <div class="logo">TIGRESULT<span>MT</span></div>
+        <p>Личный архив боёв World of Tanks Blitz</p>
+      </div>
+      <div class="hint">Твоя статистика. Твои лучшие бои.</div>
+    </header>
+    <div id="photoViewer" class="photo-viewer" aria-hidden="true">
+      <button id="photoViewerClose" class="photo-viewer-close" type="button" aria-label="Закрыть">×</button>
+      <img id="photoViewerImage" alt="Скриншот боя в полном размере" />
+    </div>
+    <main>
+      <section class="stats">
+        <div class="stat"><small>Всего боёв в архиве</small><strong id="count">0</strong></div>
+        <div class="stat"><small>Лучший урон</small><strong id="best">0</strong></div>
+        <div class="stat"><small>Лучший ассист</small><strong id="bestAssist">0</strong></div>
+        <div class="stat"><small>Больше всего фрагов</small><strong id="kills">0</strong></div>
+        <div class="stat"><small>Последний добавленный бой</small><strong id="last">—</strong></div>
+      </section>
+      <div class="columns">
+        <section class="panel" id="adminPanel" style="display:none">
+          <h2>Добавить бой</h2>
+          <button id="logoutBtn" class="logout" type="button" style="display:none">Выйти из аккаунта</button>
+          <form id="battleForm">
+            <label for="tank">Танк</label><input id="tank" required placeholder="Например, ИС-7" />
+            <label for="date">Дата боя</label><input id="date" type="date" required />
+            <label for="damage">Урон</label><input id="damage" type="number" min="0" required placeholder="Например, 4500" />
+            <label for="assist">Ассист</label>
+            <input id="assist" type="number" min="0" placeholder="Например, 1250" />
+            <label for="killsInput">Уничтожено танков</label>
+            <input id="killsInput" type="number" min="0" max="15" required placeholder="Например, 3" />
+            <label for="xp">Опыт (необязательно)</label>
+            <input id="xp" type="number" min="0" placeholder="Например, 1200" />
+            <label for="photo">Скриншот боя</label><input id="photo" type="file" accept="image/*" />
+            <div class="hint">Можно добавить изображение размером до 10 МБ. Фотографии сохраняются в общем облачном архиве.</div>
+            <label for="note">Заметка (необязательно)</label>
+            <textarea id="note" placeholder="Например, отличный бой на открытой карте"></textarea>
+            <button type="submit">Сохранить бой</button>
+            <button id="cancelEditBtn" type="button" style="display:none; background:#243b58; color:var(--text);">Отменить редактирование</button>
+          </form>
+        </section>
+        <section class="panel">
+          <h2>История боёв</h2>
+          <div id="battleList" class="battle-list"><div class="empty">Загрузка архива…</div></div>
+        </section>
+      </div>
+      <p class="hint" style="text-align: center; margin: 22px 0">
+        Версия 3.0 · Данные и фотографии хранятся в общей облачной базе Supabase.
+      </p>
+      <div id="resetPassword" class="card" style="display: none">
+        <h3>Установка нового пароля</h3>
+        <input id="newPassword" type="password" placeholder="Новый пароль" />
+        <button id="savePassword" type="button">Сохранить пароль</button>
+        <p id="resetMessage"></p>
+      </div>
+      <div id="adminLogin" class="card" style="margin-top:20px; padding:16px; border:1px solid var(--line); border-radius:12px;">
+        <h3>Вход администратора</h3>
+        <input id="adminEmail" type="email" placeholder="Твоя почта" />
+        <input id="adminPassword" type="password" placeholder="Пароль" />
+        <button id="loginBtn" type="button">Войти</button>
+        <p id="loginMessage"></p>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+      const SUPABASE_URL = 'https://fjuqjkvgbvdqugskqidl.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_vqki-Ow-lTTqWG4ASVuWlg_4oKoGY7y';
+      const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const ADMIN_UID = '13c0256b-fd20-4c5b-ad47-164c08eddb0e';
+      let isAdmin = false;
+      const hash = window.location.hash;
+      if (window.location.hash.includes('type=recovery')) {
+        document.getElementById('resetPassword').style.display = 'block';
+        document.getElementById('adminLogin').style.display = 'none';
+      }
+      async function checkAdmin() {
+        const { data: { user } } = await supabaseClient.auth.getUser();
+        isAdmin = !!user && user.id === ADMIN_UID;
+        return isAdmin;
+      }
+      let battles = [];
+      let editingBattleId = null;
+      let editingImageUrl = null;
+      const $ = (id) => document.getElementById(id);
+
+      function formatDate(value) {
+        if (!value) return 'Дата не указана';
+        const d = new Date(value + 'T00:00:00');
+        return d.toLocaleDateString('ru-RU');
+      }
+
+      async function loadBattles() {
+        const { data, error } = await supabaseClient
+          .from('battles')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        battles = data || [];
+        render();
+      }
+
+      function render() {
+        $('count').textContent = battles.length;
+        $('best').textContent = battles.length ? Math.max(...battles.map((x) => Number(x.damage) || 0)).toLocaleString('ru-RU') : '0';
+        $('bestAssist').textContent = battles.length ? Math.max(...battles.map((x) => Number(x.assist) || 0)).toLocaleString('ru-RU') : '0';
+        $('kills').textContent = battles.length ? Math.max(...battles.map((x) => Number(x.kills) || 0)) : '0';
+        $('last').textContent = battles.length ? formatDate(battles[0].date) : '—';
+        const list = $('battleList');
+        list.innerHTML = '';
+        if (!battles.length) {
+          list.innerHTML = '<div class="empty">Пока нет сохранённых боёв.</div>';
+          return;
+        }
+        for (const b of battles) {
+          const card = document.createElement('article');
+          card.className = 'battle';
+          const info = document.createElement('div');
+          const h = document.createElement('h3');
+          h.textContent = b.tank || 'Без названия';
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          meta.textContent = `${formatDate(b.date)} · Урон: ${Number(b.damage || 0).toLocaleString('ru-RU')} · Ассист: ${Number(b.assist || 0).toLocaleString('ru-RU')} · Фраги: ${b.kills || 0}${b.xp ? ` · Опыт: ${b.xp}` : ''}`;
+          const damage = document.createElement('div');
+          damage.className = 'damage';
+          damage.textContent = `${Number(b.damage || 0).toLocaleString('ru-RU')} урона`;
+          info.append(h, meta, damage);
+          if (b.note) {
+            const n = document.createElement('p');
+            n.className = 'meta';
+            n.textContent = b.note;
+            info.append(n);
+          }
+          if (isAdmin) {
+            const edit = document.createElement('button');
+            edit.className = 'edit';
+            edit.textContent = 'Изменить';
+            edit.onclick = () => {
+              editingBattleId = b.id;
+              editingImageUrl = b.image_url || null;
+              $('tank').value = b.tank || '';
+              $('date').value = b.date || '';
+              $('damage').value = b.damage ?? '';
+              $('assist').value = b.assist ?? 0;
+              $('killsInput').value = b.kills ?? 0;
+              $('xp').value = b.xp ?? '';
+              $('note').value = b.note || '';
+              $('battleForm').querySelector('button[type="submit"]').textContent = 'Сохранить изменения';
+              $('cancelEditBtn').style.display = 'block';
+              $('adminPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+            info.append(edit);
+            const del = document.createElement('button');
+            del.className = 'delete';
+            del.textContent = 'Удалить бой';
+            del.onclick = async () => {
+              if (!confirm('Удалить эту запись?')) return;
+              const { error } = await supabaseClient.from('battles').delete().eq('id', b.id);
+              if (error) {
+                alert('Не удалось удалить бой: ' + error.message);
+                return;
+              }
+              await loadBattles();
+            };
+            info.append(del);
+          }
+          const side = document.createElement('div');
+          if (b.image_url) {
+            const img = document.createElement('img');
+            img.alt = 'Скриншот боя';
+            img.src = b.image_url;
+            img.title = 'Нажми, чтобы открыть фотографию';
+            img.addEventListener('click', () => openPhotoViewer(b.image_url));
+            side.append(img);
+          } else {
+            const placeholder = document.createElement('div');
+            placeholder.className = 'empty';
+            placeholder.textContent = 'Без фото';
+            side.append(placeholder);
+          }
+          card.append(info, side);
+          list.append(card);
+        }
+      }
+
+      function openPhotoViewer(url) {
+        $('photoViewerImage').src = url;
+        $('photoViewer').classList.add('open');
+        $('photoViewer').setAttribute('aria-hidden', 'false');
+        document.body.classList.add('photo-open');
+      }
+
+      function closePhotoViewer() {
+        $('photoViewer').classList.remove('open');
+        $('photoViewer').setAttribute('aria-hidden', 'true');
+        $('photoViewerImage').src = '';
+        document.body.classList.remove('photo-open');
+      }
+
+      $('photoViewerClose').addEventListener('click', closePhotoViewer);
+      $('photoViewer').addEventListener('click', (event) => {
+        if (event.target === $('photoViewer')) closePhotoViewer();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closePhotoViewer();
+      });
+
+      async function updateAdminView() {
+        await checkAdmin();
+        $('adminPanel').style.display = isAdmin ? '' : 'none';
+        $('adminLogin').style.display = isAdmin ? 'none' : '';
+        $('logoutBtn').style.display = isAdmin ? '' : 'none';
+        render();
+      }
+
+      $('battleForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!isAdmin) {
+          alert('Сначала войди как администратор.');
+          return;
+        }
+        const file = $('photo').files[0];
+        if (file && file.size > 10 * 1024 * 1024) {
+          alert('Изображение слишком большое. Максимальный размер — 10 МБ.');
+          return;
+        }
+        if (file && !file.type.startsWith('image/')) {
+          alert('Выбери файл изображения.');
+          return;
+        }
+        let imageUrl = null;
+        if (file) {
+          const safeName = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+          const { error: uploadError } = await supabaseClient.storage
+            .from('battle-photos')
+            .upload(safeName, file, { upsert: false });
+          if (uploadError) {
+            alert('Не удалось загрузить фото. Проверь политику загрузки хранилища: ' + uploadError.message);
+            return;
+          }
+          const { data: publicData } = supabaseClient.storage
+            .from('battle-photos')
+            .getPublicUrl(safeName);
+          imageUrl = publicData.publicUrl;
+        }
+        const record = {
+          tank: $('tank').value.trim(),
+          date: $('date').value,
+          damage: Number($('damage').value),
+          assist: Number($('assist').value) || 0,
+          kills: Number($('killsInput').value),
+          xp: $('xp').value ? Number($('xp').value) : null,
+          note: $('note').value.trim(),
+          image_url: imageUrl || editingImageUrl
+        };
+        const result = editingBattleId
+          ? await supabaseClient.from('battles').update(record).eq('id', editingBattleId)
+          : await supabaseClient.from('battles').insert(record);
+        if (result.error) {
+          alert((editingBattleId ? 'Не удалось изменить бой: ' : 'Не удалось сохранить бой: ') + result.error.message);
+          return;
+        }
+        const wasEditing = editingBattleId !== null;
+        editingBattleId = null;
+        editingImageUrl = null;
+        $('battleForm').reset();
+        $('battleForm').querySelector('button[type="submit"]').textContent = 'Сохранить бой';
+        $('cancelEditBtn').style.display = 'none';
+        $('date').value = new Date().toISOString().slice(0, 10);
+        await loadBattles();
+        alert(wasEditing ? 'Изменения сохранены!' : 'Бой сохранён в общем архиве!');
+      });
+
+      $('date').value = new Date().toISOString().slice(0, 10);
+      $('cancelEditBtn').addEventListener('click', () => {
+        editingBattleId = null;
+        editingImageUrl = null;
+        $('battleForm').reset();
+        $('battleForm').querySelector('button[type="submit"]').textContent = 'Сохранить бой';
+        $('cancelEditBtn').style.display = 'none';
+        $('date').value = new Date().toISOString().slice(0, 10);
+      });
+
+      (async () => {
+        try {
+          await updateAdminView();
+          await loadBattles();
+        } catch (e) {
+          console.error(e);
+          $('battleList').innerHTML = '<div class="empty">Не удалось загрузить архив. Проверь подключение к Supabase и права SELECT.</div>';
+        }
+      })();
+
+      document.getElementById('loginBtn').addEventListener('click', async () => {
+        const email = document.getElementById('adminEmail').value.trim();
+        const password = document.getElementById('adminPassword').value;
+        const message = document.getElementById('loginMessage');
+        message.textContent = 'Выполняется вход...';
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          message.textContent = 'Ошибка входа. Проверь почту и пароль.';
+          return;
+        }
+        const allowed = await checkAdmin();
+        if (!allowed) {
+          await supabaseClient.auth.signOut();
+          message.textContent = 'Нет прав администратора.';
+          return;
+        }
+        message.textContent = 'Вход администратора выполнен!';
+        await updateAdminView();
+        await loadBattles();
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        await supabaseClient.auth.signOut();
+        isAdmin = false;
+        await updateAdminView();
+        await loadBattles();
+      });
+
+      document.getElementById('savePassword').addEventListener('click', async () => {
+        const password = document.getElementById('newPassword').value;
+        const message = document.getElementById('resetMessage');
+        const { error } = await supabaseClient.auth.updateUser({ password: password });
+        message.textContent = error ? error.message : 'Пароль успешно изменён!';
+      });
+    </script>
+  </body>
+</html>
